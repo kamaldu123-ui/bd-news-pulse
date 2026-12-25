@@ -1,0 +1,90 @@
+name: Build BD News Pulse APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare web app from ZIP or index.html
+        run: |
+          mkdir -p www
+          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Unzipping $ZIP_FILE..."
+            mkdir -p tmp_unzip
+            unzip -o "$ZIP_FILE" -d tmp_unzip
+            HTML_PATH=$(find tmp_unzip -name "index.html" | head -n 1)
+            if [ -n "$HTML_PATH" ]; then
+              cp -r "$(dirname "$HTML_PATH")"/* www/
+            fi
+            rm -rf tmp_unzip
+          elif [ -f "index.html" ]; then
+            cp index.html www/index.html
+          fi
+
+          if [ ! -f "www/index.html" ]; then
+            echo "ERROR: index.html not found in repo or ZIP file!"
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Initialize Capacitor Android project
+        run: |
+          if [ ! -f "package.json" ]; then
+            npm init -y
+          fi
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.bdnewspulse.app",
+            "appName": "BD News Pulse",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https",
+              "cleartext": true
+            }
+          }
+          EOF
+
+          rm -rf android
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure Android permissions for News & YouTube Live
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          grep -q "android.permission.INTERNET" "$MANIFEST" || \
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET" />\n    <application|' "$MANIFEST"
+          grep -q "usesCleartextTraffic" "$MANIFEST" || \
+            sed -i 's|<application|<application android:usesCleartextTraffic="true"|' "$MANIFEST"
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BD-News-Pulse-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
