@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>BD News Pulse</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #131d31;
+      --surface-2: #1b2842;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: rgba(15, 23, 42, 0.09);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, 0.12);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+      height: 100%; overflow: hidden;
+    }
+    .app {
+      display: flex; flex-direction: column;
+      height: 100dvh; max-width: 520px; margin: 0 auto;
+      background: var(--bg);
+    }
+    /* Header */
+    .topbar {
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--danger); box-shadow: 0 0 0 4px rgba(239,68,68,.22);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
+    .brand span { font-size: 11px; color: var(--accent); font-weight: 700; display: block; line-height: 1; }
+    .top-actions { display: flex; gap: 6px; }
+    .icon-btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .icon-btn:active { transform: scale(.96); }
+
+    /* Search + Chips */
+    .controls {
+      padding: 8px 12px 6px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .search-box {
+      width: 100%; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 13px; outline: none; margin-bottom: 8px;
+    }
+    .chips {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto; padding: 6px 11px; border-radius: 999px;
+      background: var(--surface-2); color: var(--muted);
+      border: 1px solid var(--border); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* Main Scroll Area */
+    .content {
+      flex: 1; overflow-y: auto; padding: 10px 12px 20px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .status-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--muted); margin-bottom: 8px; padding: 0 2px;
+    }
+
+    /* News Cards */
+    .news-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; margin-bottom: 10px;
+      cursor: pointer; transition: transform .12s ease;
+    }
+    .news-card:active { transform: scale(.985); }
+    .card-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 6px; font-size: 11px;
+    }
+    .source-pill {
+      background: var(--accent-soft); color: var(--accent);
+      padding: 3px 8px; border-radius: 999px; font-weight: 700;
+      max-width: 65%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .time-text { color: var(--muted); font-size: 11px; flex-shrink: 0; }
+    .card-title {
+      margin: 0 0 6px; font-size: 15px; line-height: 1.38; font-weight: 700;
+    }
+    .card-teaser {
+      margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--muted);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .card-foot {
+      margin-top: 8px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--accent); font-weight: 600;
+    }
+    .save-mini {
+      background: transparent; border: none; color: var(--muted);
+      font-size: 14px; padding: 2px 6px; cursor: pointer;
+    }
+    .save-mini.saved { color: #f59e0b; }
+
+    /* Live TV View */
+    .tv-player-wrap {
+      background: #000; border-radius: var(--radius); overflow: hidden;
+      border: 1px solid var(--border); margin-bottom: 10px;
+      position: sticky; top: 0; z-index: 5;
+    }
+    .tv-ratio { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
+    .tv-ratio iframe {
+      position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+    }
+    .tv-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 10px; background: var(--surface); border-top: 1px solid var(--border);
+    }
+    .tv-now { font-size: 13px; font-weight: 700; }
+    .tv-now small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+    .yt-open {
+      background: #dc2626; color: #fff; text-decoration: none;
+      padding: 6px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .channel-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    .channel-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px; cursor: pointer;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .channel-card.active {
+      border-color: var(--danger); background: rgba(239, 68, 68, 0.1);
+    }
+    .ch-top { display: flex; justify-content: space-between; align-items: center; }
+    .ch-badge {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+      background: rgba(239,68,68,.18); color: #f87171;
+    }
+    .ch-name { font-size: 13.5px; font-weight: 700; }
+    .ch-tag { font-size: 11px; color: var(--muted); }
+
+    /* Portals List */
+    .portal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .portal-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; text-decoration: none; color: var(--text);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .portal-card strong { font-size: 13.5px; }
+    .portal-card span { font-size: 11px; color: var(--muted); }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      background: transparent; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px;
+    }
+    .nav-btn span.ico { font-size: 18px; line-height: 1; }
+    .nav-btn.active { color: var(--accent); }
+
+    /* Summary Bottom Sheet Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, .68);
+      display: none; align-items: flex-end; justify-content: center; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .sheet {
+      width: 100%; max-width: 520px; max-height: 84dvh; overflow-y: auto;
+      background: var(--surface); border-radius: 20px 20px 0 0;
+      padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      animation: slideUp .18s ease-out;
+    }
+    @keyframes slideUp { from{transform:translateY(40px);opacity:.4} to{transform:translateY(0);opacity:1} }
+    .sheet-handle {
+      width: 42px; height: 4px; border-radius: 99px; background: var(--muted);
+      opacity: .4; margin: 0 auto 12px;
+    }
+    .sheet-title { margin: 8px 0 10px; font-size: 17px; line-height: 1.35; }
+    .summary-box {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 12px;
+    }
+    .summary-label {
+      font-size: 11px; font-weight: 800; color: var(--accent);
+      text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px;
+    }
+    .summary-text { margin: 0; font-size: 13.5px; line-height: 1.55; }
+    .summary-bullets { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+    .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .btn-primary, .btn-secondary {
+      text-align: center; text-decoration: none; border-radius: 10px;
+      padding: 11px; font-size: 13px; font-weight: 700; cursor: pointer; border: none;
+    }
+    .btn-primary { background: var(--accent); color: #fff; grid-column: span 2; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+    .empty { text-align: center; color: var(--muted); padding: 36px 14px; font-size: 13.5px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>BD News Pulse</h1>
+          <span>Live News &amp; TV</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="langBtn" title="Switch language">EN/BN</button>
+        <button class="icon-btn" id="refreshBtn" title="Refresh news">&#8635;</button>
+        <button class="icon-btn" id="themeBtn" title="Toggle theme">&#9790;</button>
+      </div>
+    </header>
+
+    <section class="controls" id="newsControls">
+      <input class="search-box" id="searchInput" type="search" placeholder="Search Bangladesh headlines or sites..." />
+      <div class="chips" id="sourceChips"></div>
+    </section>
+
+    <main class="content" id="mainScroll">
+      <!-- NEWS TAB -->
+      <section id="view-news">
+        <div class="status-bar">
+          <span id="statusText">Loading latest BD news...</span>
+          <span id="countText"></span>
+        </div>
+        <div id="newsList"></div>
+      </section>
+
+      <!-- LIVE TV TAB -->
+      <section id="view-tv" class="hidden">
+        <div class="tv-player-wrap">
+          <div class="tv-ratio">
+            <iframe id="tvIframe" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+          </div>
+          <div class="tv-bar">
+            <div class="tv-now">
+              <span id="tvTitle">Somoy TV Live</span>
+              <small id="tvSub">Tap "Open in YouTube" if embed is restricted</small>
+            </div>
+            <a id="tvYtLink" class="yt-open" href="https://www.youtube.com/@somoynews360/live" target="_blank" rel="noopener">Open in YouTube</a>
+          </div>
+        </div>
+        <div class="channel-grid" id="channelGrid"></div>
+      </section>
+
+      <!-- SAVED TAB -->
+      <section id="view-saved" class="hidden">
+        <div class="status-bar">
+          <span>Bookmarked Headlines</span>
+          <button class="icon-btn" id="clearSavedBtn">Clear All</button>
+        </div>
+        <div id="savedList"></div>
+      </section>
+
+      <!-- SITES TAB -->
+      <section id="view-sites" class="hidden">
+        <div class="status-bar"><span>Direct BD News Portals</span></div>
+        <div class="portal-grid" id="portalGrid"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="news"><span class="ico">&#128240;</span>News</button>
+      <button class="nav-btn" data-tab="tv"><span class="ico">&#128250;</span>Live TV</button>
+      <button class="nav-btn" data-tab="saved"><span class="ico">&#9733;</span>Saved</button>
+      <button class="nav-btn" data-tab="sites"><span class="ico">&#127760;</span>Sites</button>
+    </nav>
+  </div>
+
+  <!-- SHORT SUMMARY MODAL -->
+  <div class="modal-backdrop" id="summaryModal">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="card-meta">
+        <span class="source-pill" id="mSource"></span>
+        <span class="time-text" id="mTime"></span>
+      </div>
+      <h2 class="sheet-title" id="mTitle"></h2>
+      <div class="summary-box">
+        <div class="summary-label">Quick News Summary</div>
+        <p class="summary-text" id="mSummary"></p>
+        <ul class="summary-bullets" id="mBullets"></ul>
+      </div>
+      <div class="sheet-actions">
+        <a id="mLink" class="btn-primary" href="#" target="_blank" rel="noopener">Read Full News on Site &#8599;</a>
+        <button id="mSaveBtn" class="btn-secondary">Save Story</button>
+        <button id="mCloseBtn" class="btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NEWS_SOURCES = [
+      { id: "all", name: "All BD", lang: "both", rssEn: "https://news.google.com/rss?hl=en-BD&gl=BD&ceid=BD:en", rssBn: "https://news.google.com/rss?hl=bn&gl=BD&ceid=BD:bn" },
+      { id: "prothomalo", name: "Prothom Alo", lang: "bn", rss: "https://news.google.com/rss/search?q=site:prothomalo.com+when:2d&hl=bn&gl=BD&ceid=BD:bn", url: "https://www.prothomalo.com" },
+      { id: "dailystar", name: "The Daily Star", lang: "en", rss: "https://www.thedailystar.net/frontpage/rss.xml", fallbackRss: "https://news.google.com/rss/search?q=site:thedailystar.net+when:2d&hl=en-BD&gl=BD&ceid=BD:en", url: "https://www.thedailystar.net" },
+      { id: "tbs", name: "TBS News", lang: "en", rss: "https://news.google.com/rss/search?q=site:tbsnews.net+when:2d&hl=en-BD&gl=BD&ceid=BD:en", url: "https://www.tbsnews.net" },
+      { id: "dhakatribune", name: "Dhaka Tribune", lang: "en", rss: "https://news.google.com/rss/search?q=site:dhakatribune.com+when:2d&hl=en-BD&gl=BD&ceid=BD:en", url: "https://www.dhakatribune.com" },
+      { id: "bdnews24", name: "bdnews24", lang: "both", rss: "https://news.google.com/rss/search?q=site:bdnews24.com+when:2d&hl=en-BD&gl=BD&ceid=BD:en", url: "https://bdnews24.com" },
+      { id: "jugantor", name: "Jugantor", lang: "bn", rss: "https://news.google.com/rss/search?q=site:jugantor.com+when:2d&hl=bn&gl=BD&ceid=BD:bn", url: "https://www.jugantor.com" },
+      { id: "kalerkantho", name: "Kaler Kantho", lang: "bn", rss: "https://news.google.com/rss/search?q=site:kalerkantho.com+when:2d&hl=bn&gl=BD&ceid=BD:bn", url: "https://www.kalerkantho.com" },
+      { id: "ittefaq", name: "Daily Ittefaq", lang: "bn", rss: "https://news.google.com/rss/search?q=site:ittefaq.com.bd+when:2d&hl=bn&gl=BD&ceid=BD:bn", url: "https://www.ittefaq.com.bd" },
+      { id: "samakal", name: "Samakal", lang: "bn", rss: "https://news.google.com/rss/search?q=site:samakal.com+when:2d&hl=bn&gl=BD&ceid=BD:bn", url: "https://samakal.com" }
+    ];
+
+    const TV_CHANNELS = [
+      { id: "somoy", name: "Somoy TV", tag: "24/7 Bangla News", channelId: "UCxHoBXkY88Tb8z1Ssj6CWsQ", handle: "@somoynews360" },
+      { id: "jamuna", name: "Jamuna TV", tag: "24/7 Live Bulletin", channelId: "UCN6sm8iHiPd0cnoUardDAnw", handle: "@JamunaTVbd" },
+      { id: "channel24", name: "Channel 24", tag: "Breaking & Economy", channelId: "UCHLqIOMPk20w-6cFgkA90jw", handle: "@channel24digital" },
+      { id: "dbc", name: "DBC News", tag: "Live Newsroom", channelId: "UCUvXoiDEKI8VZJrr58g4VAw", handle: "@dbcnewstv" },
+      { id: "atn", name: "ATN News", tag: "24h News Channel", channelId: "UCKlhfq1ILoAFav7iw5iCnfA", handle: "@ATNNewsLive" },
+      { id: "channeli", name: "Channel i News", tag: "News & Current Affairs", channelId: "UC8NcXMG3A3f2aFQyGTpSNww", handle: "@ChanneliNews" },
+      { id: "ntv", name: "NTV News", tag: "Latest Bulletins", channelId: "UCUDQdVsKssximyFwg4IxnOQ", handle: "@NTVlatestnews" },
+      { id: "independent", name: "Independent TV", tag: "YouTube Live Stream", channelId: "", handle: "@IndependentTelevision" },
+      { id: "ekattor", name: "Ekattor TV", tag: "YouTube Live Stream", channelId: "", handle: "@ekattortelevision" },
+      { id: "deshtv", name: "Desh TV News", tag: "YouTube Live Stream", channelId: "", handle: "@deshtvnews" }
+    ];
+
+    const state = {
+      tab: "news",
+      source: "all",
+      lang: localStorage.getItem("bdnp_lang") || "en",
+      query: "",
+      articles: [],
+      saved: JSON.parse(localStorage.getItem("bdnp_saved") || "[]"),
+      activeChannel: TV_CHANNELS[0],
+      currentModalArticle: null
+    };
+
+    if (localStorage.getItem("bdnp_theme") === "light") document.body.classList.add("light");
+
+    const $ = id => document.getElementById(id);
+
+    function stripHtml(html) {
+      const div = document.createElement("div");
+      div.innerHTML = html || "";
+      return (div.textContent || div.innerText || "").replace(/\s+/g, " ").trim();
+    }
+
+    function timeAgo(dateStr) {
+      const t = Date.parse(dateStr);
+      if (isNaN(t)) return "Recent";
+      const diff = Math.max(0, Math.floor((Date.now() - t) / 60000));
+      if (diff < 1) return "Just now";
+      if (diff < 60) return diff + "m ago";
+      const hrs = Math.floor(diff / 60);
+      if (hrs < 24) return hrs + "h ago";
+      return Math.floor(hrs / 24) + "d ago";
+    }
+
+    function buildShortSummary(article) {
+      const cleanTitle = (article.title || "").replace(/\s+-\s+[^-]+$/, "").trim();
+      const rawDesc = stripHtml(article.description || "");
+      let summary = rawDesc;
+
+      // Remove duplicated title or trailing source noise from RSS snippets
+      if (summary.toLowerCase().startsWith(cleanTitle.toLowerCase().slice(0, 35))) {
+        summary = summary.slice(cleanTitle.length).replace(/^[\s\-–:|]+/, "").trim();
+      }
+      if (!summary || summary.length < 35) {
+        summary = `Reported by ${article.source}: "${cleanTitle}". Tap "Read Full News on Site" below to open the complete report directly on the publisher's page.`;
+      } else if (summary.length > 340) {
+        summary = summary.slice(0, 337).replace(/\s+\S*$/, "") + "...";
+      }
+
+      const bullets = [
+        `Publisher: ${article.source}`,
+        `Published: ${article.pubDate ? new Date(article.pubDate).toLocaleString() : "Latest edition"}`,
+        `Feed Category: ${NEWS_SOURCES.find(s => s.id === state.source)?.name || "Bangladesh News"}`
+      ];
+      return { summary, bullets };
+    }
+
+    async function fetchFeedViaProxies(rssUrl) {
+      // 1. Primary: rss2json (fast JSON)
+      try {
+        const res = await fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rssUrl));
+        if (res.ok) {
+          const data = await res.json();
+          if (data.status === "ok" && Array.isArray(data.items) && data.items.length) {
+            return data.items.map(it => {
+              const titleParts = (it.title || "").split(" - ");
+              const guessedSrc = titleParts.length > 1 ? titleParts.pop().trim() : "";
+              return {
+                id: it.guid || it.link,
+                title: titleParts.join(" - ") || it.title,
+                link: it.link,
+                description: it.description || it.content || "",
+                pubDate: it.pubDate || "",
+                source: guessedSrc || data.feed?.title || "BD News"
+              };
+            });
+          }
+        }
+      } catch (e) {}
+
+      // 2. Fallback: allorigins raw XML parser
+      try {
+        const res = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(rssUrl));
+        if (res.ok) {
+          const xmlText = await res.text();
+          const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+          const items = Array.from(doc.querySelectorAll("item")).slice(0, 25);
+          if (items.length) {
+            return items.map(node => {
+              const rawTitle = node.querySelector("title")?.textContent || "";
+              const srcNode = node.querySelector("source")?.textContent || "";
+              const parts = rawTitle.split(" - ");
+              const inferred = parts.length > 1 ? parts.pop().trim() : "";
+              return {
+                id: node.querySelector("guid")?.textContent || node.querySelector("link")?.textContent || rawTitle,
+                title: parts.join(" - ") || rawTitle,
+                link: node.querySelector("link")?.textContent || "#",
+                description: node.querySelector("description")?.textContent || "",
+                pubDate: node.querySelector("pubDate")?.textContent || "",
+                source: srcNode || inferred || "BD News"
+              };
+            });
+          }
+        }
+      } catch (e) {}
+
+      return [];
+    }
+
+    async function loadNews(force = false) {
+      const srcObj = NEWS_SOURCES.find(s => s.id === state.source) || NEWS_SOURCES[0];
+      const rssUrl = srcObj.id === "all"
+        ? (state.lang === "bn" ? srcObj.rssBn : srcObj.rssEn)
+        : srcObj.rss;
+
+      const cacheKey = "bdnp_cache_" + state.source + "_" + state.lang;
+      if (!force) {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          try {
+            const parsed = JSON.parse(cached);
+            if (Date.now() - parsed.ts < 10 * 60 * 1000 && parsed.items.length) {
+              state.articles = parsed.items;
+              $("statusText").textContent = "Cached • " + srcObj.name;
+              renderNews();
+              return;
+            }
+          } catch (e) {}
+        }
+      }
+
+      $("statusText").textContent = "Fetching live headlines from " + srcObj.name + "...";
+      $("newsList").innerHTML = `<div class="empty">Loading latest news...</div>`;
+
+      let items = await fetchFeedViaProxies(rssUrl);
+      if (!items.length && srcObj.fallbackRss) {
+        items = await fetchFeedViaProxies(srcObj.fallbackRss);
+      }
+
+      if (items.length) {
+        state.articles = items;
+        localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), items }));
+        $("statusText").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      } else {
+        const stale = localStorage.getItem(cacheKey);
+        if (stale) {
+          state.articles = JSON.parse(stale).items || [];
+          $("statusText").textContent = "Offline mode • Showing saved headlines";
+        } else {
+          state.articles = [];
+          $("statusText").textContent = "Could not load feed. Check internet & tap refresh.";
+        }
+      }
+      renderNews();
+    }
+
+    function isSaved(id) {
+      return state.saved.some(a => a.id === id);
+    }
+
+    function toggleSave(article, e) {
+      if (e) e.stopPropagation();
+      const idx = state.saved.findIndex(a => a.id === article.id);
+      if (idx >= 0) state.saved.splice(idx, 1);
+      else state.saved.unshift(article);
+      localStorage.setItem("bdnp_saved", JSON.stringify(state.saved.slice(0, 60)));
+      renderNews();
+      renderSaved();
+      if (state.currentModalArticle && state.currentModalArticle.id === article.id) {
+        $("mSaveBtn").textContent = isSaved(article.id) ? "Saved ★" : "Save Story";
+      }
+    }
+
+    function openSummary(article) {
+      state.currentModalArticle = article;
+      const { summary, bullets } = buildShortSummary(article);
+      $("mSource").textContent = article.source || "BD News";
+      $("mTime").textContent = timeAgo(article.pubDate);
+      $("mTitle").textContent = article.title;
+      $("mSummary").textContent = summary;
+      $("mBullets").innerHTML = bullets.map(b => `<li>${b}</li>`).join("");
+      $("mLink").href = article.link || "#";
+      $("mSaveBtn").textContent = isSaved(article.id) ? "Saved ★" : "Save Story";
+      $("summaryModal").classList.add("open");
+    }
+
+    function renderCardList(container, items) {
+      if (!items.length) {
+        container.innerHTML = `<div class="empty">No news items found. Try another source or tap refresh.</div>`;
+        return;
+      }
+      container.innerHTML = "";
+      items.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "news-card";
+        const teaser = stripHtml(item.description) || "Tap to read a short summary and open full article.";
+        card.innerHTML = `
+          <div class="card-meta">
+            <span class="source-pill">${item.source || "BD News"}</span>
+            <span class="time-text">${timeAgo(item.pubDate)}</span>
+          </div>
+          <h3 class="card-title">${item.title}</h3>
+          <p class="card-teaser">${teaser}</p>
+          <div class="card-foot">
+            <span>Tap for short summary &#8594;</span>
+            <button class="save-mini ${isSaved(item.id) ? "saved" : ""}" title="Save">${isSaved(item.id) ? "★" : "☆"}</button>
+          </div>
+        `;
+        card.addEventListener("click", () => openSummary(item));
+        card.querySelector(".save-mini").addEventListener("click", e => toggleSave(item, e));
+        container.appendChild(card);
+      });
+    }
+
+    function renderNews() {
+      const q = state.query.trim().toLowerCase();
+      const filtered = q
+        ? state.articles.filter(a => (a.title + " " + a.source + " " + a.description).toLowerCase().includes(q))
+        : state.articles;
+      $("countText").textContent = filtered.length + " stories";
+      renderCardList($("newsList"), filtered);
+    }
+
+    function renderSaved() {
+      renderCardList($("savedList"), state.saved);
+    }
+
+    function renderChips() {
+      const wrap = $("sourceChips");
+      wrap.innerHTML = "";
+      NEWS_SOURCES.forEach(s => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (state.source === s.id ? " active" : "");
+        btn.textContent = s.name;
+        btn.onclick = () => {
+          state.source = s.id;
+          renderChips();
+          loadNews(false);
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function selectChannel(ch) {
+      state.activeChannel = ch;
+      const ytLiveUrl = `https://www.youtube.com/${ch.handle}/live`;
+      $("tvTitle").textContent = ch.name + " Live";
+      $("tvYtLink").href = ytLiveUrl;
+
+      if (ch.channelId) {
+        $("tvIframe").src = `https://www.youtube.com/embed/live_stream?channel=${ch.channelId}&autoplay=1&rel=0&playsinline=1`;
+        $("tvSub").textContent = "Embedded live stream • Tap red button if unavailable";
+      } else {
+        $("tvIframe").src = "about:blank";
+        $("tvSub").textContent = "Tap 'Open in YouTube' to launch official live stream";
+      }
+      renderChannels();
+    }
+
+    function renderChannels() {
+      const grid = $("channelGrid");
+      grid.innerHTML = "";
+      TV_CHANNELS.forEach(ch => {
+        const card = document.createElement("div");
+        card.className = "channel-card" + (state.activeChannel.id === ch.id ? " active" : "");
+        card.innerHTML = `
+          <div class="ch-top">
+            <span class="ch-name">${ch.name}</span>
+            <span class="ch-badge">LIVE</span>
+          </div>
+          <span class="ch-tag">${ch.tag}</span>
+        `;
+        card.onclick = () => {
+          selectChannel(ch);
+          if (!ch.channelId) window.open(`https://www.youtube.com/${ch.handle}/live`, "_blank");
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    function renderPortals() {
+      const grid = $("portalGrid");
+      grid.innerHTML = NEWS_SOURCES.filter(s => s.url).map(s => `
+        <a class="portal-card" href="${s.url}" target="_blank" rel="noopener">
+          <strong>${s.name}</strong>
+          <span>${s.url.replace("https://", "")} &#8599;</span>
+        </a>
+      `).join("");
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      ["news", "tv", "saved", "sites"].forEach(t => {
+        $("view-" + t).classList.toggle("hidden", t !== tab);
+      });
+      $("newsControls").classList.toggle("hidden", tab !== "news");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+
+      if (tab === "tv" && !$("tvIframe").src) selectChannel(state.activeChannel);
+      if (tab !== "tv") $("tvIframe").src = "";
+      if (tab === "saved") renderSaved();
+    }
+
+    // Event bindings
+    document.querySelectorAll(".nav-btn").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    $("searchInput").addEventListener("input", e => { state.query = e.target.value; renderNews(); });
+    $("refreshBtn").onclick = () => loadNews(true);
+    $("langBtn").onclick = () => {
+      state.lang = state.lang === "en" ? "bn" : "en";
+      localStorage.setItem("bdnp_lang", state.lang);
+      $("langBtn").textContent = state.lang.toUpperCase();
+      if (state.source === "all") loadNews(true);
+    };
+    $("themeBtn").onclick = () => {
+      document.body.classList.toggle("light");
+      localStorage.setItem("bdnp_theme", document.body.classList.contains("light") ? "light" : "dark");
+    };
+    $("mCloseBtn").onclick = () => $("summaryModal").classList.remove("open");
+    $("summaryModal").onclick = e => { if (e.target === $("summaryModal")) $("summaryModal").classList.remove("open"); };
+    $("mSaveBtn").onclick = () => { if (state.currentModalArticle) toggleSave(state.currentModalArticle); };
+    $("clearSavedBtn").onclick = () => {
+      state.saved = [];
+      localStorage.removeItem("bdnp_saved");
+      renderSaved();
+    };
+
+    // Init
+    $("langBtn").textContent = state.lang.toUpperCase();
+    renderChips();
+    renderChannels();
+    renderPortals();
+    loadNews(false);
+  </script>
+</body>
+</html>
